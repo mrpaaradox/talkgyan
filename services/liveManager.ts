@@ -1,10 +1,15 @@
+import { createPCMBlob } from "@/lib/audioUtils";
 import { INPUT_SAMPLE_RATE, OUTPUT_SAMPLE_RATE } from "@/lib/constants";
+import {
+  Session,
+} from "@google/genai";
 
 const API_BASE = "/api/live";
 
 export class LiveManager {
     
     private sessionId: string | null = null;
+    private activeSession: Session | null = null;
     private inputAudioContext: AudioContext | null = null
     private outputAudioContext: AudioContext | null = null
     private outputNode: GainNode | null = null
@@ -63,9 +68,13 @@ export class LiveManager {
         this.workletNode.connect(this.inputAudioContext.destination)
 
         this.workletNode.port.onmessage = (event) => {
-            console.log("Got message from audio thread: ", event.data);
-        }
+            const pcmBlob = createPCMBlob(event.data as Float32Array)
 
+            this.activeSession?.sendRealtimeInput({
+                audio:pcmBlob
+            })
+        }
+        
         this.mediaStream = await navigator.mediaDevices.getUserMedia({
             audio: {
                 sampleRate: INPUT_SAMPLE_RATE,
