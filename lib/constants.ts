@@ -1,4 +1,5 @@
 export const MODEL = "gemini-2.5-flash-native-audio-preview-09-2025";
+// export const MODEL = "gemini-3.1-flash-tts-preview";
 export const INPUT_SAMPLE_RATE = 16000;
 export const OUTPUT_SAMPLE_RATE = 24000;
 
