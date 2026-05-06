@@ -1,4 +1,4 @@
-import { createPCMBlob } from "@/lib/audioUtils";
+import { base64ToUint8Array, createPCMBlob, decodeAudioData } from "@/lib/audioUtils";
 import {
   INPUT_SAMPLE_RATE,
   MODEL,
@@ -6,6 +6,7 @@ import {
 } from "@/lib/constants";
 import {
   GoogleGenAI,
+  LiveServerMessage,
   Modality,
   Session,
 } from "@google/genai";
@@ -20,6 +21,9 @@ export class LiveManager {
   private workletNode: AudioWorkletNode | null = null;
   private inputSource: MediaStreamAudioSourceNode | null =
     null;
+  private nextStartTime =  0;
+  private sources = new Set<AudioBufferSourceNode>();
+ 
   constructor() {
     this.ai = new GoogleGenAI({
       // IMPORTANT: don't use this in production... (will use ephemeral tokens)
@@ -42,9 +46,7 @@ export class LiveManager {
       callbacks: {
         onopen: () =>
           console.log("Connected to Gemini Live API"),
-        onmessage: (message) => {
-          console.log("message", message);
-        },
+        onmessage: this.handleMessage.bind(this),
         onerror: (e) => console.error("Error:", e.message),
         onclose: (e) => console.log("Closed:", e.reason),
       },
@@ -110,4 +112,37 @@ export class LiveManager {
 
     console.log("session", this.activeSession);
   }
+
+  async handleMessage(message: LiveServerMessage){
+    // handle the message logic
+    const serverContent = message.serverContent
+ 
+    const base64Data = serverContent?.modelTurn?.parts?.[0].inlineData?.data
+
+    await this.playAudioChunk(base64Data as string)
+
+    console.log("output context: ", this.outputAudioContext);
+  }
+  async playAudioChunk(audioData: string){
+    const uintData = base64ToUint8Array(audioData)
+
+    if(!this.outputAudioContext || !this.outputNode) return
+
+    const audioBuffer = await  decodeAudioData(uintData, this.outputAudioContext, OUTPUT_SAMPLE_RATE, 1,)
+
+    const source = this.outputAudioContext.createBufferSource();
+
+    source.buffer = audioBuffer;
+
+    source.connect(this.outputNode)
+    source.start(this.nextStartTime)
+
+    this.nextStartTime += audioBuffer.duration;
+
+    source.addEventListener("ended", () => {
+      this.sources.delete(source);
+    });
+
+    this.sources.add(source);
+  } 
 }
