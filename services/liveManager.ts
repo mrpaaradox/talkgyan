@@ -130,6 +130,10 @@ export class LiveManager {
 
     const audioBuffer = await  decodeAudioData(uintData, this.outputAudioContext, OUTPUT_SAMPLE_RATE, 1,)
 
+    if(this.nextStartTime < this.outputAudioContext.currentTime){
+      this.nextStartTime = this.outputAudioContext.currentTime
+    }
+
     const source = this.outputAudioContext.createBufferSource();
 
     source.buffer = audioBuffer;
