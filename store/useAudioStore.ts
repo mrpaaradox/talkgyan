@@ -46,7 +46,17 @@ export const useAudioStore = create<AudioStore>()(
 
             if(!manager){
                 try {
-                  manager =  new LiveManager()
+                // @ts-expect-error {temp ignore}
+                  manager =  new LiveManager({
+                    onStateChange: (state) => set({
+                            connectionState: state
+                        }),
+                    onError: (err) => {
+                        set({
+                            error: err
+                        })
+                    }
+                  })
                   set({
                       liveManagerInstance: manager
                   })
