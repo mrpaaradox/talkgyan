@@ -1,9 +1,14 @@
-import { base64ToUint8Array, createPCMBlob, decodeAudioData } from "@/lib/audioUtils";
+import {
+  base64ToUint8Array,
+  createPCMBlob,
+  decodeAudioData,
+} from "@/lib/audioUtils";
 import {
   INPUT_SAMPLE_RATE,
   MODEL,
   OUTPUT_SAMPLE_RATE,
 } from "@/lib/constants";
+import { ConnectionState, LiveManagerCallbacks } from "@/types";
 import {
   GoogleGenAI,
   LiveServerMessage,
@@ -21,36 +26,45 @@ export class LiveManager {
   private workletNode: AudioWorkletNode | null = null;
   private inputSource: MediaStreamAudioSourceNode | null =
     null;
-  private nextStartTime =  0;
+  private nextStartTime = 0;
   private sources = new Set<AudioBufferSourceNode>();
- 
-  constructor() {
+  private callbacks: LiveManagerCallbacks;
+
+  constructor(callbacks: LiveManagerCallbacks) {
     this.ai = new GoogleGenAI({
       // IMPORTANT: don't use this in production... (will use ephemeral tokens)
       apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY,
     });
+      this.callbacks = callbacks
   }
 
   async startSession() {
-    console.log("starting the session");
-
+   try {
+     console.log("starting the session");
+    
+    // connecting
+    this.callbacks.onStateChange(ConnectionState.CONNECTING)
     const config = {
       responseModalities: [Modality.AUDIO],
       systemInstruction:
         "You are a helpful and friendly AI assistant.",
     };
-
     this.activeSession = await this.ai.live.connect({
       model: MODEL,
       config: config,
       callbacks: {
-        onopen: () =>
-          console.log("Connected to Gemini Live API"),
+        onopen: () => {
+          this.callbacks.onStateChange(ConnectionState.CONNECTED)
+        },
         onmessage: this.handleMessage.bind(this),
-        onerror: (e) => console.error("Error:", e.message),
+        onerror: (e) => {
+          this.callbacks.onStateChange(ConnectionState.ERROR)
+          this.callbacks.onError("Could not connect.")
+        },
         onclose: (e) => console.log("Closed:", e.reason),
       },
     });
+
 
     this.inputAudioContext = new AudioContext({
       sampleRate: INPUT_SAMPLE_RATE,
@@ -109,41 +123,59 @@ export class LiveManager {
       );
 
     this.inputSource.connect(this.workletNode);
-
-    console.log("session", this.activeSession);
+   } catch (e){
+      console.error(e);
+      this.callbacks.onStateChange(ConnectionState.ERROR)
+      this.callbacks.onError("Something went wrong")
+   }
   }
 
-  async handleMessage(message: LiveServerMessage){
-    // handle the message logic
-    const serverContent = message.serverContent
+  async handleMessage(message: LiveServerMessage) {
+    const serverContent = message.serverContent;
 
-    if(serverContent?.interrupted){
-      this.stopAllAudio()
+    if (serverContent?.interrupted) {
+      this.stopAllAudio();
     }
- 
-    const base64Data = serverContent?.modelTurn?.parts?.[0].inlineData?.data
 
-    await this.playAudioChunk(base64Data as string)
+    const base64Data =
+      serverContent?.modelTurn?.parts?.[0].inlineData?.data;
 
-    console.log("output context: ", this.outputAudioContext);
+    if (!base64Data) return;
+
+    await this.playAudioChunk(base64Data as string);
+
+    console.log("output context", this.outputAudioContext);
   }
-  async playAudioChunk(audioData: string){
-    const uintData = base64ToUint8Array(audioData)
 
-    if(!this.outputAudioContext || !this.outputNode) return
+  async playAudioChunk(audioData: string) {
+    const uintData = base64ToUint8Array(audioData);
 
-    const audioBuffer = await  decodeAudioData(uintData, this.outputAudioContext, OUTPUT_SAMPLE_RATE, 1,)
+    if (!this.outputAudioContext || !this.outputNode)
+      return;
 
-    if(this.nextStartTime < this.outputAudioContext.currentTime){
-      this.nextStartTime = this.outputAudioContext.currentTime
+    const audioBuffer = await decodeAudioData(
+      uintData,
+      this.outputAudioContext,
+      OUTPUT_SAMPLE_RATE,
+      1,
+    );
+
+    if (
+      this.nextStartTime <
+      this.outputAudioContext.currentTime
+    ) {
+      this.nextStartTime =
+        this.outputAudioContext.currentTime;
     }
 
-    const source = this.outputAudioContext.createBufferSource();
+    const source =
+      this.outputAudioContext.createBufferSource();
 
     source.buffer = audioBuffer;
 
-    source.connect(this.outputNode)
-    source.start(this.nextStartTime)
+    source.connect(this.outputNode);
+
+    source.start(this.nextStartTime);
 
     this.nextStartTime += audioBuffer.duration;
 
@@ -152,19 +184,20 @@ export class LiveManager {
     });
 
     this.sources.add(source);
-  } 
+  }
 
-  async stopAllAudio(){
-    this.sources.forEach(source => {
-     try {
-       source.stop()
-     } catch  {}
-    })
+  async stopAllAudio() {
+    this.sources.forEach((source) => {
+      try {
+        source.stop();
+      } catch {}
+    });
 
-    this.sources.clear()
+    this.sources.clear();
 
-    if(this.outputAudioContext){
-      this.nextStartTime = this.outputAudioContext?.currentTime
-    }    
+    if (this.outputAudioContext) {
+      this.nextStartTime =
+        this.outputAudioContext?.currentTime;
+    }
   }
 }

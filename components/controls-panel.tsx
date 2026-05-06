@@ -35,8 +35,7 @@ function ControlsPanel() {
             onValueChange={setSelectedDevice}
             // Pass global mute state here to reflect UI changes in the selector too
             muted={false}
-            onMutedChange={()=>{
-
+            onMutedChange={()=>{  
             }} 
             disabled={isConnecting}
             className="w-full sm:w-auto" 
