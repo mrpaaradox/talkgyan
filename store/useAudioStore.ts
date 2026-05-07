@@ -7,8 +7,13 @@ type AudioStore = {
     connectionState: ConnectionState;
     error: string | null;
     liveManagerInstance: LiveManager | null;
+    isMuted: boolean;
+    inputLevel: number;
+    outputLevel: number;
     connect: () => Promise<void>;
     disconnect: () => Promise<void>;
+    toggleMute: () => void;
+    setAudioLevels: (inputLevel: number, outputLevel: number) => void;
 }
 
 export const useAudioStore = create<AudioStore>()(
@@ -16,6 +21,24 @@ export const useAudioStore = create<AudioStore>()(
         connectionState: ConnectionState.DISCONNECTED,
         liveManagerInstance: null,
         error: null,
+        isMuted: false,
+        inputLevel: 0,
+        outputLevel: 0,
+        setAudioLevels: (inputLevel: number, outputLevel: number) => {
+            set({
+                inputLevel,
+                outputLevel
+            })
+        },
+        toggleMute: () => {
+            const state = get()
+
+            const newState = !state.isMuted
+
+            set({isMuted: newState})
+            state.liveManagerInstance?.setMute(newState)
+
+        },
         connect: async () => {
             const state= get()
 
@@ -46,11 +69,20 @@ export const useAudioStore = create<AudioStore>()(
 
             if(!manager){
                 try {
-                // @ts-expect-error {temp ignore}
-                  manager =  new LiveManager({
+                manager =  new LiveManager({
                     onStateChange: (state) => set({
                             connectionState: state
                         }),
+                    onTranscript: () => {},
+                    onAudioLevel: (level, type) => {
+                      const currentState = get()
+                      const effectiveInput = currentState.isMuted ? 0 : level
+                      if (type === "input") {
+                        currentState.setAudioLevels(effectiveInput, currentState.outputLevel)
+                      } else {
+                        currentState.setAudioLevels(currentState.inputLevel, level)
+                      }
+                    },
                     onError: (err) => {
                         set({
                             error: err
