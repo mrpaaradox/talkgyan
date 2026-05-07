@@ -263,4 +263,18 @@ export class LiveManager {
     return Math.min(1, rms * 2)
   }
 
+  disconnect(){
+    this.stopAllAudio()
+    if(this.activeSession){
+      this.activeSession.close()
+      this.activeSession = null;
+    }
+    this.inputSource?.disconnect()
+    this.workletNode?.disconnect()
+    this.inputAudioContext?.close()
+    this.outputAudioContext?.close()
+    this.outputNode?.disconnect()
+
+    this.callbacks.onStateChange(ConnectionState.DISCONNECTED)
+  }
 }

@@ -1,6 +1,5 @@
 import { LiveManager } from "@/services/liveManager"
 import { ConnectionState, TranscriptItem } from "@/types"
-import { rtt } from "three/tsl"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 
@@ -44,16 +43,13 @@ export const useAudioStore = create<AudioStore>()(
         },
         connect: async () => {
             const state= get()
-
             if(state.connectionState === ConnectionState.CONNECTING || state.connectionState === ConnectionState.CONNECTED){
                 return
             }
-
             set({
                 error: null,
                 connectionState: ConnectionState.CONNECTING,
             })
-
             // check permission agaian
             try {
             await navigator.mediaDevices.getUserMedia({
@@ -66,10 +62,8 @@ export const useAudioStore = create<AudioStore>()(
                 })
                 return;
             }
-            
             // create live manager (singleton)
             let manager = state.liveManagerInstance;  
-
             if(!manager){
                 try {
                 manager =  new LiveManager({
@@ -136,7 +130,6 @@ export const useAudioStore = create<AudioStore>()(
                   return;
                 }
             }
-
             // create a session 
             try {
               await manager.startSession()
@@ -150,5 +143,17 @@ export const useAudioStore = create<AudioStore>()(
               })
             }
         },
+        disconnect: async() => {
+                const state = get()
+                if (state.liveManagerInstance){
+                    state.liveManagerInstance?.disconnect()
+                    set({
+                        liveManagerInstance: undefined
+                    })
+                    set({
+                        connectionState: ConnectionState.DISCONNECTED
+                    })
+                }
+            }
     })
 ))
