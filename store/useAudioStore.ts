@@ -1,5 +1,6 @@
 import { LiveManager } from "@/services/liveManager"
-import { ConnectionState } from "@/types"
+import { ConnectionState, TranscriptItem } from "@/types"
+import { rtt } from "three/tsl"
 import { create } from "zustand"
 import { devtools } from "zustand/middleware"
 
@@ -10,6 +11,7 @@ type AudioStore = {
     isMuted: boolean;
     inputLevel: number;
     outputLevel: number;
+    transcript: TranscriptItem[];
     connect: () => Promise<void>;
     disconnect: () => Promise<void>;
     toggleMute: () => void;
@@ -24,6 +26,7 @@ export const useAudioStore = create<AudioStore>()(
         isMuted: false,
         inputLevel: 0,
         outputLevel: 0,
+        transcript: [],
         setAudioLevels: (inputLevel: number, outputLevel: number) => {
             set({
                 inputLevel,
@@ -73,7 +76,40 @@ export const useAudioStore = create<AudioStore>()(
                     onStateChange: (state) => set({
                             connectionState: state
                         }),
-                    onTranscript: () => {},
+                    onTranscript: (sender, text, isPartial) => {
+                       return set((state) => {
+                         const newTranscript = [...state.transcript]
+
+                        const existingIndex = newTranscript.findLastIndex((item) => {
+                            return(
+                                item.sender === sender && item.isPartial
+                            )
+                        })
+                        // partial message exists
+                        if(existingIndex !== -1){
+                            newTranscript[existingIndex] = {
+                                ...newTranscript[existingIndex],
+                                text,
+                                isPartial
+                            }
+                            return{
+                                transcript: newTranscript
+                            }
+                        } else{
+                            if(text){
+                                newTranscript.push({
+                                id: crypto.randomUUID(),
+                                sender,
+                                text,
+                                isPartial
+                            })
+                        }
+                            return{
+                                transcript: newTranscript
+                            }
+                        }
+                       })
+                    },  
                     onAudioLevel: (level, type) => {
                       const currentState = get()
                       const effectiveInput = currentState.isMuted ? 0 : level
