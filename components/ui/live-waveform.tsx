@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 
 export type LiveWaveformProps = HTMLAttributes<HTMLDivElement> & {
   active?: boolean
+  muted?: boolean
   processing?: boolean
   deviceId?: string
   barWidth?: number
@@ -29,6 +30,7 @@ export type LiveWaveformProps = HTMLAttributes<HTMLDivElement> & {
 
 export const LiveWaveform = ({
   active = false,
+  muted = false,
   processing = false,
   deviceId,
   barWidth = 3,
@@ -226,7 +228,7 @@ export const LiveWaveform = ({
         fadeToIdle()
       }
     }
-  }, [processing, active, barWidth, barGap, mode])
+  }, [processing, active, muted, barWidth, barGap, mode])
 
   // Handle microphone setup and teardown
   useEffect(() => {
@@ -439,13 +441,13 @@ export const LiveWaveform = ({
               : []
 
         for (let i = 0; i < barCount && i < dataToRender.length; i++) {
-          const value = dataToRender[i] || 0.1
+          const value = muted ? 0.1 : (dataToRender[i] || 0.1)
           const x = i * step
           const barHeight = Math.max(baseBarHeight, value * rect.height * 0.8)
           const y = centerY - barHeight / 2
 
           ctx.fillStyle = computedBarColor
-          ctx.globalAlpha = 0.4 + value * 0.6
+          ctx.globalAlpha = muted ? 0.3 : (0.4 + value * 0.6)
 
           if (barRadius > 0) {
             ctx.beginPath()
@@ -459,13 +461,13 @@ export const LiveWaveform = ({
         // Scrolling mode - original behavior
         for (let i = 0; i < barCount && i < historyRef.current.length; i++) {
           const dataIndex = historyRef.current.length - 1 - i
-          const value = historyRef.current[dataIndex] || 0.1
+          const value = muted ? 0.1 : (historyRef.current[dataIndex] || 0.1)
           const x = rect.width - (i + 1) * step
           const barHeight = Math.max(baseBarHeight, value * rect.height * 0.8)
           const y = centerY - barHeight / 2
 
           ctx.fillStyle = computedBarColor
-          ctx.globalAlpha = 0.4 + value * 0.6
+          ctx.globalAlpha = muted ? 0.3 : (0.4 + value * 0.6)
 
           if (barRadius > 0) {
             ctx.beginPath()
@@ -518,6 +520,7 @@ export const LiveWaveform = ({
     }
   }, [
     active,
+    muted,
     processing,
     sensitivity,
     updateRate,

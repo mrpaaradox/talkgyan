@@ -29,6 +29,7 @@ export class LiveManager {
   private nextStartTime = 0;
   private sources = new Set<AudioBufferSourceNode>();
   private callbacks: LiveManagerCallbacks;
+  private isMuted: boolean = false;
 
   constructor(callbacks: LiveManagerCallbacks) {
     this.ai = new GoogleGenAI({
@@ -101,6 +102,9 @@ export class LiveManager {
         event.data as Float32Array,
       );
 
+      const inputLevel = this.calculateRMSLevel(event.data as Float32Array)
+      this.callbacks.onAudioLevel(inputLevel, "input")
+
       this.activeSession?.sendRealtimeInput({
         audio: pcmBlob,
       });
@@ -160,6 +164,9 @@ export class LiveManager {
       1,
     );
 
+    const outputLevel = this.calculateOutputLevel(audioBuffer)
+    this.callbacks.onAudioLevel(outputLevel, "output")
+
     if (
       this.nextStartTime <
       this.outputAudioContext.currentTime
@@ -200,4 +207,33 @@ export class LiveManager {
         this.outputAudioContext?.currentTime;
     }
   }
+
+  setMute(isMuted: boolean) {
+    this.isMuted = isMuted
+    if(this.mediaStream){
+      this.mediaStream.getAudioTracks().forEach((track) => {
+        track.enabled = !isMuted
+      })
+    }
+  }
+
+  private calculateRMSLevel(samples: Float32Array): number {
+    let sum = 0
+    for (let i = 0; i < samples.length; i++) {
+      sum += samples[i] * samples[i]
+    }
+    const rms = Math.sqrt(sum / samples.length)
+    return Math.min(1, rms * 2)
+  }
+
+  private calculateOutputLevel(buffer: AudioBuffer): number {
+    const channelData = buffer.getChannelData(0)
+    let sum = 0
+    for (let i = 0; i < channelData.length; i++) {
+      sum += channelData[i] * channelData[i]
+    }
+    const rms = Math.sqrt(sum / channelData.length)
+    return Math.min(1, rms * 2)
+  }
+
 }

@@ -10,12 +10,11 @@ import { MicSelector } from "@/components/ui/mic-selector";
 import { useAudioStore } from "@/store/useAudioStore";
 
 function ControlsPanel() {
-  const { connect, connectionState } = useAudioStore()
+  const { connect, connectionState, toggleMute, isMuted } = useAudioStore()
   const [selectedDevice, setSelectedDevice] = useState<string>("");
   
   const isConnected = connectionState === ConnectionState.CONNECTED;
   const isConnecting = connectionState === ConnectionState.CONNECTING;
-  const isMuted = false;
 
 
   return (
@@ -51,7 +50,7 @@ function ControlsPanel() {
           {isConnected && (
             <Button
               onClick={()=>{
-
+                toggleMute()
               }}
               variant={"secondary"}
               size="icon"
