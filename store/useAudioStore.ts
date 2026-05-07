@@ -1,3 +1,4 @@
+import { AVAILABLE_LANGUAGES, AVAILABLE_PROFICIENCY_LEVELS, AVAILABLE_TOPICS, AVAILABLE_VOICES } from "@/lib/constants"
 import { LiveManager } from "@/services/liveManager"
 import { ConnectionState, TranscriptItem } from "@/types"
 import { create } from "zustand"
@@ -11,6 +12,15 @@ type AudioStore = {
     inputLevel: number;
     outputLevel: number;
     transcript: TranscriptItem[];
+    selectedLanguage: string;
+    selectedProficiencyLevel: string;
+    selectedTopic: string;
+    selectedAssistanceVoice: string;
+
+    setSelectedLanguage: (lang:string) => void;
+    setSelectedProficiencyLevel: (prof:string) => void;
+    setSelectedTopic: (topic: string) => void;
+    setSelectedAssistanceVoice: (voice:string) => void;
     connect: () => Promise<void>;
     disconnect: () => Promise<void>;
     toggleMute: () => void;
@@ -26,6 +36,30 @@ export const useAudioStore = create<AudioStore>()(
         inputLevel: 0,
         outputLevel: 0,
         transcript: [],
+        selectedLanguage: AVAILABLE_LANGUAGES[0].code, 
+        selectedProficiencyLevel: AVAILABLE_PROFICIENCY_LEVELS[0].label,
+        selectedTopic: AVAILABLE_TOPICS[0],
+        selectedAssistanceVoice: AVAILABLE_VOICES[0].name,
+        setSelectedLanguage: (lang:string) => {
+            set({
+                selectedLanguage: lang
+            })
+        },
+        setSelectedProficiencyLevel: (prof:string) => {
+            set({
+                selectedProficiencyLevel: prof
+            })
+        },
+        setSelectedTopic: (topic: string) => {
+            set({
+                selectedTopic: topic
+            })
+        },
+        setSelectedAssistanceVoice: (voice:string) => {
+            set({
+                selectedAssistanceVoice: voice
+            })
+        },
         setAudioLevels: (inputLevel: number, outputLevel: number) => {
             set({
                 inputLevel,
