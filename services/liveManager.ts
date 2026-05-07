@@ -30,6 +30,9 @@ export class LiveManager {
   private sources = new Set<AudioBufferSourceNode>();
   private callbacks: LiveManagerCallbacks;
   private isMuted: boolean = false;
+  private inputTranscription: string = "";
+  private outputTranscription: string = "";
+
 
   constructor(callbacks: LiveManagerCallbacks) {
     this.ai = new GoogleGenAI({
@@ -49,6 +52,8 @@ export class LiveManager {
       responseModalities: [Modality.AUDIO],
       systemInstruction:
         "You are a helpful and friendly AI assistant.",
+      inputAudioTranscription: {},
+      outputAudioTranscription: {},
     };
     this.activeSession = await this.ai.live.connect({
       model: MODEL,
@@ -141,6 +146,28 @@ export class LiveManager {
       this.stopAllAudio();
     }
 
+    if(serverContent?.inputTranscription?.text){
+      this.inputTranscription += serverContent?.inputTranscription?.text
+      this.callbacks.onTranscript("user", this.inputTranscription, true)
+    }
+
+    if(serverContent?.outputTranscription?.text){
+      this.outputTranscription += serverContent?.outputTranscription?.text  
+      this.callbacks.onTranscript("model", this.outputTranscription, true)
+    }
+
+    if(serverContent?.turnComplete){
+      if(this.inputTranscription){
+        this.callbacks.onTranscript("user", this.inputTranscription, false)
+        this.inputTranscription = ""
+      }
+
+      if(this.outputTranscription){
+        this.callbacks.onTranscript("model", this.outputTranscription, false)
+        this.outputTranscription = ""
+      }
+    }
+
     const base64Data =
       serverContent?.modelTurn?.parts?.[0].inlineData?.data;
 
@@ -148,7 +175,7 @@ export class LiveManager {
 
     await this.playAudioChunk(base64Data as string);
 
-    console.log("output context", this.outputAudioContext);
+
   }
 
   async playAudioChunk(audioData: string) {
