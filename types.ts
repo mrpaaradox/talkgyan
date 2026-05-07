@@ -33,9 +33,9 @@ export interface ConnectConfig {
   selected_topic: string;
   description: string;
   
-  selected_launguage_name: string;
-  selected_launguage_code: string;
-  selected_launguage_region: string;
-  selected_proefficent_level: string;
+  selected_language_name: string;
+  selected_language_code: string;
+  selected_language_region: string;
+  selected_proficient_level: string;
   selected_assistant_voice: string;
 }
