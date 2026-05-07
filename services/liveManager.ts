@@ -35,11 +35,12 @@ export class LiveManager {
   private outputTranscription: string = "";
 
 
-  constructor(callbacks: LiveManagerCallbacks) {
+  constructor(callbacks: LiveManagerCallbacks, token:string) {
     this.ai = new GoogleGenAI({
       // IMPORTANT: don't use this in production... (will use ephemeral tokens)
-      apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY,
-    });
+      apiKey: token,
+      apiVersion: "v1alpha"
+    }); 
       this.callbacks = callbacks
   }
 

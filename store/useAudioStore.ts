@@ -76,7 +76,16 @@ export const useAudioStore = create<AudioStore>()(
 
         },
         connect: async () => {
+            // get ephemeral token
             const state= get()
+            const response = await fetch("/api/token")
+            if(!response.ok){
+                set({
+                    error: "failed to generate token"
+                })
+            }
+            const { token } = await response.json()
+
             if(state.connectionState === ConnectionState.CONNECTING || state.connectionState === ConnectionState.CONNECTED){
                 return
             }
@@ -151,8 +160,10 @@ export const useAudioStore = create<AudioStore>()(
                         set({
                             error: err
                         })
-                    }
-                  })
+                    },    
+                  },
+                  token.name,
+                );
                   set({
                       liveManagerInstance: manager
                   })
@@ -163,7 +174,7 @@ export const useAudioStore = create<AudioStore>()(
                   })
                   return;
                 }
-            }
+            }   
             // create a session 
             try {
             const selectedLang = AVAILABLE_LANGUAGES.find((l) => l.code === state.selectedLanguage)

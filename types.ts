@@ -32,7 +32,7 @@ export interface LiveManagerCallbacks {
 export interface ConnectConfig {
   selected_topic: string;
   description: string;
-
+  
   selected_launguage_name: string;
   selected_launguage_code: string;
   selected_launguage_region: string;
