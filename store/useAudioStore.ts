@@ -83,6 +83,7 @@ export const useAudioStore = create<AudioStore>()(
                 set({
                     error: "failed to generate token"
                 })
+                return
             }
             const { token } = await response.json()
 
@@ -93,8 +94,8 @@ export const useAudioStore = create<AudioStore>()(
                 error: null,
                 connectionState: ConnectionState.CONNECTING,
             })
-            // check permission agaian
-            try {
+            // check permission again
+            try { 
             await navigator.mediaDevices.getUserMedia({
                 audio: true
             })    
@@ -180,12 +181,12 @@ export const useAudioStore = create<AudioStore>()(
             const selectedLang = AVAILABLE_LANGUAGES.find((l) => l.code === state.selectedLanguage)
               await manager.startSession({
                 selected_assistant_voice: state.selectedAssistanceVoice,
-                selected_launguage_code: selectedLang?.code || "en-US",
-                selected_launguage_name: selectedLang?.name || "English",
-                selected_launguage_region: selectedLang?.region || "US",
+                selected_language_code: selectedLang?.code || "en-US",
+                selected_language_name: selectedLang?.name || "English",
+                selected_language_region: selectedLang?.region || "US",
                 description: state.selectedTopic,
                 selected_topic: state.selectedTopic,
-                selected_proefficent_level: state.selectedProficiencyLevel,
+                selected_proficient_level: state.selectedProficiencyLevel,
               })
               set({
                 connectionState: ConnectionState.CONNECTED
